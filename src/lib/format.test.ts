@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildBrief, initials, isEmail, isLinkedIn } from "./format"
+import { buildBrief, displayHost, initials, isEmail, isLinkedIn, isWebsite } from "./format"
 import { team } from "@/data/team"
 
 describe("format helpers", () => {
@@ -18,6 +18,14 @@ describe("format helpers", () => {
     expect(isLinkedIn("https://www.linkedin.com/in/some-name/")).toBe(true)
     expect(isLinkedIn("javascript:alert(1)")).toBe(false)
     expect(isLinkedIn("https://evil.com/in/x")).toBe(false)
+  })
+
+  it("accepts https websites only and shows a short host", () => {
+    expect(isWebsite("https://manideepreddy.website/")).toBe(true)
+    expect(isWebsite("http://insecure.site")).toBe(false)
+    expect(isWebsite("javascript:alert(1)")).toBe(false)
+    expect(isWebsite("not a url")).toBe(false)
+    expect(displayHost("https://www.manideepreddy.website/")).toBe("manideepreddy.website")
   })
 
   it("builds a brief with fallbacks and picked people", () => {

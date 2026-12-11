@@ -8,6 +8,18 @@ export const isEmail = (v: string): boolean => /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<
 export const isLinkedIn = (v: string): boolean =>
   /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[A-Za-z0-9_%-]+\/?$/.test(v)
 
+/** Only https links, so a typo or a javascript: URL never becomes a clickable link. */
+export const isWebsite = (v: string): boolean => {
+  try {
+    return new URL(v).protocol === "https:"
+  } catch {
+    return false
+  }
+}
+
+/** "https://www.name.site/" -> "name.site", for display. */
+export const displayHost = (v: string): string => new URL(v).host.replace(/^www\./, "")
+
 export interface BriefInput {
   name: string
   type: string

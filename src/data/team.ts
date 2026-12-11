@@ -12,6 +12,8 @@ export interface Member {
   email: string
   /** Full profile URL, e.g. https://www.linkedin.com/in/name. Empty values are hidden. */
   linkedin: string
+  /** Personal site or portfolio (https). Optional. */
+  website?: string
 }
 
 export const COLORS = { red: "#d00c0c", orange: "#FE8443", black: "#262626" } as const
@@ -19,7 +21,7 @@ export const COLORS = { red: "#d00c0c", orange: "#FE8443", black: "#262626" } as
 export const team: Member[] = [
   { id: "manideep", name: "Manideep", role: "Full stack developer & UI/UX designer", disciplines: ["fullstack", "design"], color: COLORS.orange,
     about: "Designs the product and builds it: user flows, wireframes and design systems, then the front end and the APIs behind it.",
-    tags: ["UI/UX", "Front end", "Back end", "Design systems"], email: "", linkedin: "" },
+    tags: ["UI/UX", "Front end", "Back end", "Design systems"], email: "", linkedin: "", website: "https://manideepreddy.website/" },
   { id: "varun-reddy", name: "Varun Reddy", role: "Full stack developer", disciplines: ["fullstack"], color: COLORS.red,
     about: "Builds features end to end, from the interface to the database, and keeps the codebase in shape as it grows.",
     tags: ["Front end", "Back end", "Databases"], email: "", linkedin: "" },

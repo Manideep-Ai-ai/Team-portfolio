@@ -1,6 +1,6 @@
 import { forwardRef, useState } from "react"
 import type { Member } from "@/data/team"
-import { initials, isEmail, isLinkedIn } from "@/lib/format"
+import { displayHost, initials, isEmail, isLinkedIn, isWebsite } from "@/lib/format"
 
 interface Props {
   member: Member
@@ -21,11 +21,19 @@ const LinkedInIcon = () => (
   </svg>
 )
 
+const GlobeIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+  </svg>
+)
+
 function Contact({ member }: { member: Member }) {
   const [copied, setCopied] = useState("Copy")
   const email = isEmail(member.email) ? member.email : ""
   const linkedin = isLinkedIn(member.linkedin) ? member.linkedin : ""
-  if (!email && !linkedin) return null
+  const website = member.website && isWebsite(member.website) ? member.website : ""
+  if (!email && !linkedin && !website) return null
 
   const copy = async () => {
     try {
@@ -45,6 +53,7 @@ function Contact({ member }: { member: Member }) {
           <button type="button" onClick={copy} aria-label={`Copy ${member.name}'s email`}>{copied}</button>
         </div>
       )}
+      {website && <a href={website} target="_blank" rel="noopener noreferrer"><GlobeIcon />{displayHost(website)}</a>}
       {linkedin && <a href={linkedin} target="_blank" rel="noopener noreferrer"><LinkedInIcon />LinkedIn</a>}
     </div>
   )
