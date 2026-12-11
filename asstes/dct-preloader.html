@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DCT · DeltaCubes Team</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --dct-orange:#FE8443;
+    --dct-bg:#141516;
+    --dct-ease:cubic-bezier(.16,1,.3,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:system-ui,sans-serif;background:#0e0f10;color:#eee}
+  body.dct-loading{overflow:hidden}
+
+  /* ================= PRELOADER ================= */
+  #dct-preloader{
+    position:fixed;inset:0;z-index:9999;
+    display:grid;place-items:center;
+    background:var(--dct-bg);
+    overflow:hidden;
+  }
+  /* sand grain */
+  #dct-preloader::before{
+    content:"";position:absolute;inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.75 0 0 0 0 0.75 0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity:.35;mix-blend-mode:screen;pointer-events:none;
+  }
+  /* sand ripples + vignette */
+  #dct-preloader::after{
+    content:"";position:absolute;inset:-20%;
+    background:
+      radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.75) 100%),
+      repeating-radial-gradient(circle at 18% 12%,
+        rgba(255,255,255,0) 0 34px,
+        rgba(255,255,255,.035) 40px,
+        rgba(0,0,0,.28) 52px,
+        rgba(255,255,255,0) 64px);
+    animation:dct-drift 9s ease-in-out infinite alternate;
+    pointer-events:none;
+  }
+  @keyframes dct-drift{to{transform:translate(-2%,-1.5%) scale(1.03)}}
+
+  .dct-stage{
+    position:relative;z-index:2;
+    width:min(70vw,460px);
+    display:flex;flex-direction:column;align-items:center;
+  }
+
+  /* the mark: rises out of the sand, blur -> sharp, dim -> lit */
+  .dct-mark{
+    width:100%;height:auto;display:block;overflow:visible;
+    opacity:0;
+    transform:translateY(22%) scale(.94);
+    filter:blur(10px) brightness(.45) saturate(.6);
+    animation:dct-rise 1.15s var(--dct-ease) .25s forwards;
+  }
+  @keyframes dct-rise{
+    55%{opacity:.85;filter:blur(2px) brightness(.7) saturate(.8)}
+    to{opacity:1;transform:none;filter:blur(0) brightness(1) saturate(1)
+       drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+  }
+  /* sheen sweep across the letters */
+  .dct-sheen{transform:translateX(0);animation:dct-sweep 1.1s ease-in-out 1.35s forwards}
+  @keyframes dct-sweep{to{transform:translateX(1900px)}}
+
+  /* tagline: letters come up one by one, like the video */
+  .dct-tag{
+    margin-top:clamp(10px,3.2vw,22px);
+    font-family:"Chakra Petch","Segoe UI",sans-serif;font-weight:600;
+    font-size:clamp(13px,3.6vw,26px);
+    letter-spacing:.06em;color:var(--dct-orange);
+    display:flex;white-space:pre;
+  }
+  .dct-tag span{
+    opacity:0;transform:translateY(10px);filter:blur(4px);
+    animation:dct-letter .6s var(--dct-ease) forwards;
+    animation-delay:calc(.95s + var(--i) * 32ms);
+  }
+  @keyframes dct-letter{to{opacity:1;transform:none;filter:blur(0)}}
+
+  /* progress line */
+  .dct-progress{
+    margin-top:clamp(18px,4vw,30px);
+    width:62%;height:2px;border-radius:2px;
+    background:rgba(254,132,67,.14);overflow:hidden;
+    opacity:0;animation:dct-fade .5s ease 1.4s forwards;
+  }
+  .dct-progress i{
+    display:block;height:100%;width:100%;
+    background:linear-gradient(90deg,transparent,var(--dct-orange) 40%,#ffd2b5);
+    transform-origin:left;transform:scaleX(var(--p,0));
+    transition:transform .35s ease-out;
+    box-shadow:0 0 12px var(--dct-orange);
+  }
+  .dct-pct{
+    margin-top:10px;font:600 11px/1 "Chakra Petch",monospace;
+    letter-spacing:.3em;color:rgba(254,132,67,.6);
+    opacity:0;animation:dct-fade .5s ease 1.4s forwards;
+  }
+  @keyframes dct-fade{to{opacity:1}}
+
+  /* sparks that drift up off the logo */
+  .dct-sparks{position:absolute;inset:0;z-index:1;pointer-events:none}
+
+  /* ================= SPLASH EXIT ================= */
+  /* two panels slide apart while the logo punches forward */
+  #dct-preloader.is-leaving{background:transparent}
+  #dct-preloader.is-leaving::before,
+  #dct-preloader.is-leaving::after{opacity:0;transition:opacity .3s}
+  .dct-panel{
+    position:absolute;left:0;right:0;height:50.5%;z-index:0;
+    background:var(--dct-bg);
+    transition:transform .9s cubic-bezier(.77,0,.18,1) .25s;
+  }
+  .dct-panel.top{top:0}
+  .dct-panel.bot{bottom:0}
+  #dct-preloader.is-leaving .dct-panel.top{transform:translateY(-101%)}
+  #dct-preloader.is-leaving .dct-panel.bot{transform:translateY(101%)}
+  .dct-flash{
+    position:absolute;left:0;right:0;top:50%;height:2px;z-index:1;
+    background:var(--dct-orange);box-shadow:0 0 24px 4px var(--dct-orange);
+    transform:scaleX(0);opacity:0;
+  }
+  #dct-preloader.is-leaving .dct-flash{animation:dct-slit .9s ease .05s forwards}
+  @keyframes dct-slit{
+    0%{opacity:1;transform:scaleX(0)}
+    35%{opacity:1;transform:scaleX(1)}
+    100%{opacity:0;transform:scaleX(1)}
+  }
+  #dct-preloader.is-leaving .dct-stage{
+    animation:dct-out .7s cubic-bezier(.6,0,.3,1) forwards;
+  }
+  @keyframes dct-out{
+    30%{transform:scale(.97);opacity:1}
+    to{transform:scale(1.35);opacity:0;filter:blur(8px)}
+  }
+  #dct-preloader.is-done{display:none}
+
+  @media (prefers-reduced-motion:reduce){
+    #dct-preloader *,#dct-preloader::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.2s!important}
+  }
+
+  /* ================= DEMO PAGE (replace with your site) ================= */
+  .page{min-height:100vh;display:grid;place-items:center;text-align:center;padding:40px;
+    background:radial-gradient(circle at 50% 0,#2a1a10,#0e0f10 60%)}
+  .page h1{font:600 clamp(32px,6vw,64px)/1.05 "Chakra Petch",sans-serif;color:#fff}
+  .page h1 b{color:var(--dct-orange);font-weight:600}
+  .page p{margin:16px auto 28px;max-width:520px;color:#aaa;line-height:1.6}
+  .page button{font:600 14px "Chakra Petch",sans-serif;letter-spacing:.12em;
+    padding:12px 26px;border:1px solid var(--dct-orange);color:var(--dct-orange);
+    background:transparent;border-radius:6px;cursor:pointer}
+  .page button:hover{background:var(--dct-orange);color:#111}
+</style>
+</head>
+<body class="dct-loading">
+
+<!-- ========== PRELOADER MARKUP (paste right after <body>) ========== -->
+<div id="dct-preloader" aria-busy="true" aria-label="Loading DeltaCubes Team">
+  <div class="dct-panel top"></div>
+  <div class="dct-panel bot"></div>
+  <div class="dct-flash"></div>
+  <canvas class="dct-sparks"></canvas>
+
+  <div class="dct-stage">
+    <svg class="dct-mark" viewBox="0 0 1354 587" role="img" aria-label="DCT">
+      <defs>
+        <path id="dct-glyphs" d="M1142 586C1126 583 1119 579 1115 570C1112 564 1112 564 1112 331C1112 78 1112 86 1107 80C1104 78 1104 78 1052 77C977 77 972 77 965 70C957 62 952 36 956 27C957 25 959 21 960 18C963 11 963 11 973 5L982 1L1154 1C1331 1 1329 1 1337 5C1360 17 1359 65 1336 75C1332 77 1326 77 1269 77C1203 77 1204 77 1201 82C1200 84 1200 108 1200 188C1200 595 1201 562 1192 575C1185 584 1159 590 1142 586ZM20 582C18 581 6 568 4 564C0 557 -0 552 0 288C0 30 0 30 3 25C7 16 12 11 22 6L32 0L164 0C291 0 297 1 301 2C303 3 309 5 314 7C349 19 377 43 385 67C387 70 389 76 390 78C393 85 396 120 396 150C396 164 396 170 397 173C398 177 398 179 397 183C395 187 395 202 395 328C395 490 395 488 387 508C381 526 366 545 354 552C346 556 334 565 330 569C325 574 321 575 314 575C311 575 305 576 301 577C295 579 291 579 236 579C183 580 178 580 173 581C167 583 167 583 161 582C158 581 153 579 149 578C132 574 128 565 129 539C130 519 131 517 145 508L151 504L214 504C274 504 278 503 281 502C287 498 293 493 298 486C306 474 305 493 305 290L306 109L302 103C292 83 283 77 258 76C232 76 109 75 102 76C88 77 89 47 89 316C89 571 89 553 84 564C75 578 65 582 41 583C31 583 22 583 20 582ZM772 580C768 579 757 579 672 579C595 578 596 579 578 570C542 555 522 536 510 507C504 491 504 502 504 292C504 89 504 88 509 78C511 74 512 70 512 68C515 53 549 20 567 15C569 14 573 13 575 11C577 10 581 9 583 8C586 8 591 6 595 4L602 0L700 0C798 0 798 0 805 3C809 5 814 7 818 7C830 10 861 29 869 38C878 47 887 60 889 69C890 72 892 76 893 79C897 90 898 105 898 140C898 181 897 186 885 194C870 205 834 204 821 192C810 183 810 179 809 142L808 110L804 100C796 86 791 82 778 77C770 75 644 75 628 77C610 79 596 93 593 111C592 121 592 470 594 474C597 485 605 494 617 501C622 504 622 504 696 504C777 504 778 504 788 498C797 494 798 493 804 482L808 474L809 440L810 406L814 398C820 389 824 386 831 384C833 383 839 382 843 381C852 379 858 378 863 381C865 381 870 383 873 383C884 385 891 390 895 399C900 411 899 489 894 500C893 502 891 507 890 510C889 514 887 519 886 520C864 554 831 574 789 579C785 579 781 580 778 580C776 581 773 581 772 580Z"/>
+        <clipPath id="dct-clip"><use href="#dct-glyphs"/></clipPath>
+        <linearGradient id="dct-shine" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".75"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <use href="#dct-glyphs" fill="#FE8443" fill-rule="evenodd"/>
+      <g clip-path="url(#dct-clip)">
+        <rect class="dct-sheen" x="-460" y="-100" width="420" height="800" fill="url(#dct-shine)"/>
+      </g>
+    </svg>
+    <div class="dct-tag" aria-hidden="true"></div>
+    <div class="dct-progress"><i></i></div>
+    <div class="dct-pct">0%</div>
+  </div>
+</div>
+<!-- ================================================================= -->
+
+<main class="page">
+  <div>
+    <h1>Welcome to <b>DeltaCubes</b> Team</h1>
+    <p>This is a stand-in page. Drop the preloader block into your site and it plays on every load, then gets out of the way.</p>
+    <button onclick="DCTPreloader.replay()">REPLAY INTRO</button>
+  </div>
+</main>
+
+<script>
+/* ========== PRELOADER SCRIPT ========== */
+const DCTPreloader = (() => {
+  const MIN_TIME = 2600;            // ms the intro shows at minimum, so the animation can finish
+  const TAGLINE  = "DELTACUBES TEAM";
+  let root, bar, pct, start, raf, sparkRaf, progress = 0, loaded = false;
+
+  function buildTag(){
+    const tag = root.querySelector(".dct-tag");
+    tag.innerHTML = [...TAGLINE].map((c,i)=>`<span style="--i:${i}">${c===" "?"&nbsp;":c}</span>`).join("");
+  }
+
+  // fake-but-honest progress: creeps toward 90% until the page is actually loaded
+  function tick(){
+    const elapsed = performance.now() - start;
+    const target = loaded ? Math.min(1, elapsed / MIN_TIME) : Math.min(.9, elapsed / (MIN_TIME*1.4));
+    progress += (target - progress) * .08;
+    bar.style.setProperty("--p", progress.toFixed(3));
+    pct.textContent = Math.round(progress*100) + "%";
+    if (loaded && elapsed >= MIN_TIME && progress > .985){
+      bar.style.setProperty("--p", 1); pct.textContent = "100%";
+      return setTimeout(leave, 180);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  // small embers drifting up from behind the logo
+  function sparks(){
+    const cv = root.querySelector(".dct-sparks"), ctx = cv.getContext("2d");
+    const dpr = Math.min(devicePixelRatio||1, 2);
+    const fit = () => { cv.width = innerWidth*dpr; cv.height = innerHeight*dpr; };
+    fit(); addEventListener("resize", fit);
+    const P = [];
+    const spawn = () => {
+      const w = Math.min(innerWidth*.7, 460);
+      P.push({
+        x: innerWidth/2 + (Math.random()-.5)*w,
+        y: innerHeight/2 + (Math.random()*.3)*w*.4,
+        vx:(Math.random()-.5)*.25, vy:-(.25+Math.random()*.6),
+        r:.6+Math.random()*1.6, life:0, max:90+Math.random()*90
+      });
+    };
+    const t0 = performance.now();
+    (function loop(){
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+      if (performance.now()-t0 > 900 && P.length < 45 && Math.random() < .5) spawn();
+      for (let i=P.length-1;i>=0;i--){
+        const p=P[i]; p.life++; p.x+=p.vx+Math.sin(p.life*.05)*.15; p.y+=p.vy;
+        const a = Math.sin(Math.PI*p.life/p.max);
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7);
+        ctx.fillStyle=`rgba(254,${132+Math.random()*40|0},67,${a*.8})`;
+        ctx.shadowBlur=8; ctx.shadowColor="#FE8443"; ctx.fill();
+        if (p.life>=p.max) P.splice(i,1);
+      }
+      sparkRaf = requestAnimationFrame(loop);
+    })();
+  }
+
+  function leave(){
+    root.classList.add("is-leaving");
+    root.setAttribute("aria-busy","false");
+    document.body.classList.remove("dct-loading");
+    setTimeout(()=>{
+      root.classList.add("is-done");
+      cancelAnimationFrame(sparkRaf);
+      document.dispatchEvent(new Event("dct:ready"));   // hook your page entrance animations here
+    }, 1250);
+  }
+
+  function init(){
+    root = document.getElementById("dct-preloader");
+    if (!root) return;
+    bar = root.querySelector(".dct-progress i");
+    pct = root.querySelector(".dct-pct");
+    buildTag();
+    start = performance.now();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) sparks();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function replay(){
+    cancelAnimationFrame(raf); cancelAnimationFrame(sparkRaf);
+    const fresh = root.cloneNode(true);
+    fresh.className = ""; root.replaceWith(fresh);
+    document.body.classList.add("dct-loading");
+    progress = 0; init();
+  }
+
+  if (document.readyState === "complete") loaded = true;
+  else addEventListener("load", () => loaded = true);
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
+
+  return { replay };
+})();
+</script>
+</body>
+</html>
